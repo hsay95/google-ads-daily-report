@@ -1,0 +1,22 @@
+Daily Google Ads Report · {{ run_date.strftime('%d %b %Y') }}
+
+{% for ad in accounts -%}
+{% if not loop.first %}
+
+{% endif -%}
+{% if ad.error -%}
+{{ ad.account.name }}: ⚠ fetch failed — {{ ad.error }}
+{% else -%}
+{% set cur = ad.account.currency_code -%}
+{% if ad.verdict -%}
+{% set mark = { 'green': '✓', 'amber': '•', 'red': '⚠' }[ad.verdict.status] -%}
+{{ mark }} {{ ad.account.name }} ({{ cur }}): {{ ad.verdict.text }}
+  Yesterday: spend {{ ad.yesterday.spend | money(cur) }} | conv {{ ad.yesterday.conversions | num }} | calls {{ ad.yesterday.calls | num }}{% if ad.yesterday.cost_per_conv is not none %} | cost/conv {{ ad.yesterday.cost_per_conv | rate(cur) }}{% endif %}
+{% else -%}
+{{ ad.account.name }} ({{ cur }}):
+  Yesterday: spend {{ ad.yesterday.spend | money(cur) }} | conv {{ ad.yesterday.conversions | num }} | calls {{ ad.yesterday.calls | num }}{% if ad.yesterday.cost_per_conv is not none %} | cost/conv {{ ad.yesterday.cost_per_conv | rate(cur) }}{% endif %}
+{% endif -%}
+{% endif -%}
+{% endfor %}
+
+Full report attached.

@@ -1,0 +1,11 @@
+<table>
+  <tr><th>Search term</th><th>Clicks</th><th>Cost</th><th>Baseline cost/conv</th></tr>
+  {% for s in terms %}
+  <tr class="st-zero">
+    <td>{{ s.term }}</td>
+    <td>{{ s.clicks | num }}</td>
+    <td>{{ s.cost | money(cur) }}</td>
+    <td>{{ avg_cpc | rate(cur) }}</td>
+  </tr>
+  {% endfor %}
+</table>

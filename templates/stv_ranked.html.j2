@@ -1,0 +1,14 @@
+<table>
+  <tr><th>Search term</th><th>Clicks</th><th>Cost</th><th>Conversions</th><th>Cost/Conv</th></tr>
+  {% for s in terms %}
+  <tr class="{% if s.conversions == 0 %}st-zero{% endif %}">
+    <td>{{ s.term }}</td>
+    <td>{{ s.clicks | num }}</td>
+    <td>{{ s.cost | money(cur) }}</td>
+    <td>{{ s.conversions | num }}</td>
+    <td>{% if s.conversions %}{{ (s.cost / s.conversions) | rate(cur) }}{% else %}—{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" style="text-align:center;color:#999;">No data</td></tr>
+  {% endfor %}
+</table>

@@ -1,0 +1,23 @@
+# Secrets
+.env
+google-ads.yaml
+
+# Private build notes (contains real account IDs / client PII)
+notes/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Output
+logs/
+*.log
+output/
+*.pdf
+charts/*.png
+
+# OS
+.DS_Store

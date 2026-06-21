@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Google Ads Report — {{ run_date.strftime('%d %b %Y') }}</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm 16mm 12mm;
+          @bottom-center { content: "Daily Google Ads Report · {{ run_date.strftime('%d %b %Y') }}"
+                           " · page " counter(page); font-size: 8pt; color: #888; } }
+  body { font-family: 'Helvetica', 'Arial', sans-serif; color: #1f2933; font-size: 10pt; }
+  h1 { text-align: center; font-size: 18pt; margin: 0 0 2px 0; }
+  .meta { text-align: center; color: #666; font-size: 9pt; margin-bottom: 10px; }
+  .fallback { text-align: center; color: #b35900; font-size: 8pt; margin-bottom: 8px; }
+  .account { page-break-before: always; }
+  .account:first-of-type { page-break-before: avoid; }
+  h2 { background: #4F86C6; color: #fff; padding: 4px 8px; border-radius: 3px;
+       font-size: 12pt; margin-top: 4px; }
+  h3 { font-size: 10pt; margin: 8px 0 3px 0; color: #1f2933; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 10px 0; font-size: 9pt; }
+  th { background: #4F86C6; color: #fff; padding: 4px 6px; text-align: right; }
+  th:first-child { text-align: left; }
+  td { padding: 3px 6px; border-bottom: 1px solid #e3e8ef; text-align: right; }
+  td:first-child { text-align: left; }
+  tr:nth-child(even) td { background: #f4f7fb; }
+  tr.totals td { font-weight: bold; background: #e8eef7 !important; }
+  tr.yesterday td { font-weight: bold; background: #fff3cd !important; }
+  tr.today td { background: #eeeeee !important; color: #888; font-style: italic; }
+  .chart { margin: 6px 0; }
+  .chart img { width: 100%; max-height: 75mm; object-fit: contain; }
+  .stv-title { background: #E67E22; color: #fff; padding: 3px 8px; font-weight: bold;
+               font-size: 10pt; margin-top: 8px; border-radius: 3px; }
+  .stv-title.wasted { background: #C0392B; }
+  .stv-note { font-size: 8pt; color: #666; font-style: italic; margin: 2px 0 8px 0; }
+  tr.st-zero td { background: #fdecea !important; }
+  .err { background: #fff3f3; border: 1px solid #f5b7b1; padding: 8px; border-radius: 4px;
+         color: #a93226; }
+  .footer { margin-top: 14px; font-size: 7.5pt; color: #777; border-top: 1px solid #ddd;
+            padding-top: 6px; }
+
+  /* Verdict banner */
+  .verdict { padding: 6px 10px; border-radius: 3px; color: #fff; font-size: 10pt;
+             font-weight: bold; margin: 4px 0 8px 0; }
+  .verdict.green { background: #2E7D32; }
+  .verdict.amber { background: #B8860B; }
+  .verdict.red { background: #C0392B; }
+  .verdict .vlabel { font-size: 8pt; font-weight: normal; opacity: 0.85; margin-left: 8px; }
+
+  /* Delta chips on the Yesterday row */
+  .chip { font-size: 7.5pt; font-weight: bold; padding: 0 3px; margin-left: 3px;
+          border-radius: 2px; vertical-align: middle; }
+  .chip.neutral { color: #666; background: #eee; }
+  .chip.good { color: #1B5E20; background: #C8E6C9; }
+  .chip.bad { color: #B71C1C; background: #FFCDD2; }
+</style>
+</head>
+<body>
+  <h1>Daily Google Ads Report</h1>
+  <div class="meta">{{ run_date.strftime('%d %B %Y') }}</div>
+  {% if fallback_note %}<div class="fallback">{{ fallback_note }}</div>{% endif %}
+
+  {% for ad in accounts %}
+  <div class="account">
+    <h2>{{ ad.account.name }} · {{ ad.account.currency_code }} ·
+        {{ run_date.strftime('%d %b %Y') }}</h2>
+
+    {% if ad.error %}
+      <div class="verdict red">⚠️ Fetch failed<span class="vlabel">{{ ad.error }}</span></div>
+      <div class="err">{{ ad.error }}</div>
+    {% else %}
+      {% set cur = ad.account.currency_code %}
+      {% set v = ad.verdict %}
+
+      <div class="verdict {{ v.status }}">
+        {{ v.text }}
+        <span class="vlabel">vs 5-day avg ·
+          {% if v.status == 'green' %}healthy{% elif v.status == 'amber' %}watch{% else %}act now{% endif %}
+        </span>
+      </div>
+
+      <h3>Summary</h3>
+      <table>
+        <tr><th>Window</th><th>Spend</th><th>Clicks</th><th>Conversions</th>
+            <th>Cost/Conv</th><th>Calls</th><th>Cost/Call</th></tr>
+        {% for w in [ad.today, ad.yesterday, ad.last5] %}
+        {% set is_today = loop.first %}
+        {% set is_yesterday = loop.index == 2 %}
+        <tr class="{% if is_today %}today{% elif is_yesterday %}yesterday{% endif %}">
+          <td>{{ w.label }}</td>
+          <td>
+            {{ w.spend | money(cur) }}
+            {% if is_yesterday and v.deltas.spend.pct is not none %}
+              <span class="chip neutral">{{ v.deltas.spend.direction == 'up' and '▲' or '▼' }}{{ v.deltas.spend.pct | abs }}%</span>
+            {% endif %}
+          </td>
+          <td>{{ w.clicks | num }}</td>
+          <td>
+            {{ w.conversions | num }}
+            {% if is_yesterday and v.deltas.conv.pct is not none %}
+              <span class="chip {{ v.deltas.conv.direction == 'up' and 'good' or 'bad' }}">{{ v.deltas.conv.direction == 'up' and '▲' or '▼' }}{{ v.deltas.conv.pct | abs }}%</span>
+            {% endif %}
+          </td>
+          <td>{{ w.cost_per_conv | rate(cur) }}</td>
+          <td>
+            {{ w.calls | num }}
+            {% if is_yesterday and v.deltas.calls.pct is not none %}
+              <span class="chip {{ v.deltas.calls.direction == 'up' and 'good' or 'bad' }}">{{ v.deltas.calls.direction == 'up' and '▲' or '▼' }}{{ v.deltas.calls.pct | abs }}%</span>
+            {% endif %}
+          </td>
+          <td>{{ w.cost_per_call | rate(cur) }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+
+      <h3>Last 5 days — daily breakdown</h3>
+      {% if ad._chart_b64 %}
+      <div class="chart"><img src="data:image/png;base64,{{ ad._chart_b64 }}"/></div>
+      {% endif %}
+      <table>
+        <tr><th>Date</th><th>Spend</th><th>Clicks</th><th>Conversions</th>
+            <th>Cost/Conv</th><th>Calls</th><th>Cost/Call</th></tr>
+        {% for d in ad.daily %}
+        <tr>
+          <td>{{ d.date | dow }}</td>
+          <td>{{ d.spend | money(cur) }}</td>
+          <td>{{ d.clicks | num }}</td>
+          <td>{{ d.conversions | num }}</td>
+          <td>{{ d.cost_per_conv | rate(cur) }}</td>
+          <td>{{ d.calls | num }}</td>
+          <td>{{ d.cost_per_call | rate(cur) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="totals">
+          <td>TOTALS</td>
+          <td>{{ ad.last5.spend | money(cur) }}</td>
+          <td>{{ ad.last5.clicks | num }}</td>
+          <td>{{ ad.last5.conversions | num }}</td>
+          <td>{{ ad.last5.cost_per_conv | rate(cur) }}</td>
+          <td>{{ ad.last5.calls | num }}</td>
+          <td>{{ ad.last5.cost_per_call | rate(cur) }}</td>
+        </tr>
+      </table>
+
+      <h3>Search terms — Last 4 days (incl. today)</h3>
+      <div class="stv-title">Top terms by cost</div>
+      {% with terms=ad._ranked, cur=cur %}
+        {% include 'stv_ranked.html.j2' %}
+      {% endwith %}
+
+      <div class="stv-title wasted">Wasted spend (0 conv &amp; cost &gt; avg cost/conv)</div>
+      {% if ad._avg_cost_per_conv is none %}
+        <div class="stv-note">No baseline cost/conv (0 conversions in last 5 days) — threshold not applicable.</div>
+      {% elif not ad._wasted %}
+        <div class="stv-note">No wasted spend ✓</div>
+      {% else %}
+        {% with terms=ad._wasted, cur=cur, avg_cpc=ad._avg_cost_per_conv %}
+          {% include 'stv_wasted.html.j2' %}
+        {% endwith %}
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="footer">
+    Today = partial intraday data; conversions lag. Yesterday's figures may also tick up slightly.
+    Cost/Call = total window spend ÷ phone_calls (not spend isolated to call campaigns).
+    Calls = metrics.phone_calls (calls from call assets / call extensions).
+    Verdict flag = yesterday's conv/calls deviating ≥30% from the 5-day average (spend shown neutral).
+    Wasted spend = search terms with 0 conversions AND cost &gt; avg cost/conv (baseline = last 5 days).
+  </div>
+</body>
+</html>

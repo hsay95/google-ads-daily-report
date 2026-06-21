@@ -1,0 +1,14 @@
+# Copy to google-ads.yaml and fill in. KEEP THIS FILE SECRET (git-ignored).
+# The OAuth refresh_token is the long-lived credential; get it once via:
+#   python scripts/get_refresh_token.py
+
+developer_token: "YOUR_DEVELOPER_TOKEN"
+client_id: "YOUR_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+client_secret: "YOUR_OAUTH_CLIENT_SECRET"
+# Obtained from scripts/get_refresh_token.py
+refresh_token: "YOUR_REFRESH_TOKEN"
+
+# production = standard access; test = test-account only
+# (also controlled by GOOGLE_ADS_ACCESS_LEVEL in .env)
+login_customer_id: "YOUR_MCC_ID"
+use_proto_plus: true
